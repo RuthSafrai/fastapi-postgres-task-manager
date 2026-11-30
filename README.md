@@ -159,3 +159,6 @@ All endpoints except `POST /auth/login` require a valid `Authorization: Bearer <
 - **`projects`**: `id`, `name`, `description`, `created_at`
 - **`tasks`**: `id`, `title`, `description`, `status` (`todo` / `in_progress` / `done`), `priority` (`low` / `medium` / `high`), `due_date`, `estimated_hours`, `user_id` (FK), `project_id` (FK), `created_at`
 - **`comments`**: `id`, `content`, `task_id` (FK, `ON DELETE CASCADE`), `user_id` (FK), `created_at`
+
+## Screenshots
+Link to a file with screenshots: https://docs.google.com/document/d/1euBEiGFmAj22KOsGQjDd7V_0OVNRXh70ITh1k0MGdNo/edit?usp=sharing
