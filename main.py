@@ -1,4 +1,7 @@
+import os
+
 from fastapi import FastAPI, Depends, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 import auth
@@ -16,6 +19,15 @@ from permissions import (
 )
 from security import hash_password
 app = FastAPI(title="מערכת ניהול משימות")
+
+# בפיתוח הלקוח עובד דרך ה-proxy של Vite, כך ש-CORS נדרש רק כשהלקוח מוגש מכתובת אחרת
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # ---------- Users ----------
