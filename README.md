@@ -1,26 +1,39 @@
-# Team Task Manager API
+# Team Task Manager
 
-A RESTful API for managing development team projects, tasks, and comments, built with **FastAPI**, **PostgreSQL**, **SQLAlchemy**, and **Alembic**.  
-Features **JWT authentication**, **Role-Based Access Control (RBAC)**, filtering, pagination, and database schema migrations.
+A full-stack app for managing development team projects, tasks, and comments.
+The **REST API** is built with **FastAPI**, **PostgreSQL**, **SQLAlchemy**, and **Alembic**; the **web client** is built with **React** and **Vite**.
+Features **JWT authentication with refresh tokens**, **Role-Based Access Control (RBAC)** on both server and client, filtering, pagination, and database schema migrations.
 
 ---
 
 ## Key Features
 
+### Server (API)
 - **JWT Authentication:** OAuth2 password flow (`POST /auth/login`) supporting login via either **username** or **email**, with `bcrypt` password hashing.
+- **Refresh Tokens:** Short-lived access tokens (15 min) plus long-lived refresh tokens (7 days), exchanged via `POST /auth/refresh` with token rotation. A `type` claim prevents using a refresh token as an access token.
 - **Role-Based Access Control (RBAC):** Fine-grained permissions for **Admin**, **Secretary**, and **Developer** roles, including resource ownership checks.
 - **Projects, Tasks & Comments:** Full CRUD for tasks, project assignment, task status/priority validation via Enums, and task-scoped comments with automatic cascade deletion.
 - **Filtering & Pagination:** Filter tasks by status, priority, assignee, or project, with `skip` and `limit` pagination across list endpoints.
 - **Database Migrations:** Managed with **Alembic** and SQLAlchemy ORM.
+- **CORS:** Configurable allowed origins for the web client.
+
+### Client (React)
+- **Login page** (username or email) and **logout** button.
+- **Automatic JWT handling:** the token is attached to every request; when it expires (or the server returns `401`), the client refreshes it and retries the request transparently.
+- **Client-side permissions:** the user's role is read from the JWT, and buttons/pages are shown only when allowed (e.g. a secretary sees no edit button; a developer can edit only their own tasks).
+- **Automatic logout** after 15 minutes of inactivity, with a 1-minute warning dialog. Shared across browser tabs.
+- **Error pages:** `401` (redirects to login), `403` (forbidden), `404` (not found).
+- **Pages:** tasks (filters & pagination), task details with comments, create/edit task, projects, users.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** FastAPI, Uvicorn
+- **Backend:** FastAPI, Uvicorn
 - **Database & ORM:** PostgreSQL, SQLAlchemy 2.x, Alembic
 - **Validation:** Pydantic v2 (`EmailStr`, Enums, custom validators)
 - **Security:** `python-jose` (HS256 JWT), `bcrypt`, `python-dotenv`
+- **Frontend:** React 19, React Router 7, Axios, Vite
 
 ---
 
@@ -30,16 +43,25 @@ Features **JWT authentication**, **Role-Based Access Control (RBAC)**, filtering
 ├── alembic/
 │   ├── versions/          # Database migration scripts
 │   └── env.py             # Alembic environment configuration
-├── auth.py                # Login endpoint, JWT bearer dependency & role guards
+├── client/                # React web client (Vite)
+│   ├── src/
+│   │   ├── api/           # Axios client (JWT + auto refresh), endpoints, token storage
+│   │   ├── auth/          # Auth context, route guards, permissions, idle timeout
+│   │   ├── components/    # Layout (nav + logout), idle logout dialog, UI helpers
+│   │   ├── hooks/         # Data fetching & API error handling
+│   │   └── pages/         # Login, Tasks, Task details/form, Projects, Users, 401/403/404
+│   ├── .env.example       # Client environment variables template
+│   └── vite.config.js     # Dev server + /api proxy to FastAPI
+├── auth.py                # Login & refresh endpoints, JWT bearer dependency & role guards
 ├── create_admin.py        # CLI script to bootstrap or promote an admin user
 ├── create_db.py           # Initial table creation helper
 ├── database.py            # SQLAlchemy engine, SessionLocal & get_db dependency
 ├── enums.py               # Role, TaskStatus, and TaskPriority enums
-├── main.py                # Application routes (Users, Projects, Tasks, Comments)
+├── main.py                # Application routes (Users, Projects, Tasks, Comments) & CORS
 ├── models.py              # SQLAlchemy ORM models
 ├── permissions.py         # Ownership and role-based permission helpers
 ├── schemas.py             # Pydantic request/response schemas
-├── security.py            # Password hashing & JWT encoding/decoding
+├── security.py            # Password hashing, access & refresh token encoding/decoding
 ├── requirements.txt       # Python dependencies
 └── sample.env             # Environment variables template
 ```
@@ -51,7 +73,7 @@ Features **JWT authentication**, **Role-Based Access Control (RBAC)**, filtering
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone [https://github.com/RuthSafrai/fastapi-postgres-task-manager.git](https://github.com/RuthSafrai/fastapi-postgres-task-manager.git)
+git clone https://github.com/RuthSafrai/fastapi-postgres-task-manager.git
 cd fastapi-postgres-task-manager
 pip install -r requirements.txt
 ```
@@ -67,8 +89,16 @@ cp sample.env .env
 ```env
 DATABASE_URL=postgresql://user:password@localhost:5432/task_manager_db
 SECRET_KEY=your-secret-key
-ACCESS_TOKEN_EXPIRE_MINUTES=60
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+CORS_ORIGINS=http://localhost:5173
 ```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime |
+| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated list of allowed client origins |
 
 ### 3. Initialize the Database
 
@@ -96,8 +126,43 @@ python create_admin.py
 uvicorn main:app --reload
 ```
 
-Interactive API documentation (Swagger UI) is available at:  
+Interactive API documentation (Swagger UI) is available at:
 **http://127.0.0.1:8000/docs**
+
+### 6. Run the Client
+
+Requires **Node.js 20.19+ or 22.12+**.
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. In development, Vite proxies requests from `/api` to the FastAPI server at `http://127.0.0.1:8000`, so no CORS setup is needed.
+
+Optional client settings (copy `client/.env.example` to `client/.env`):
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VITE_API_URL` | `/api` | API base URL |
+| `VITE_IDLE_TIMEOUT_MINUTES` | `15` | Automatic logout after this many minutes of inactivity |
+
+To build for production: `npm run build` (output in `client/dist/`).
+
+---
+
+## Authentication Flow
+
+1. **Login:** `POST /auth/login` returns an `access_token` (15 min) and a `refresh_token` (7 days).
+2. **Requests:** the client sends `Authorization: Bearer <access_token>` with every request.
+3. **Refresh:** when the access token expires, the server returns `401`. The client calls `POST /auth/refresh` with the refresh token, receives a new token pair, and retries the original request. Concurrent `401`s share a single refresh request.
+4. **Session end:** if the refresh token is invalid or expired, the client shows the `401` page and redirects to login.
+5. **Inactivity:** after 15 minutes without user activity, the client logs out automatically.
+
+The access token payload contains `sub` (user id), `role`, `username`, and `type`. The client uses `role` **only to show or hide UI**; the server re-checks permissions against the database on every request.
+
+> **Note:** tokens are stateless, so logout clears them on the client only. Server-side revocation would require storing refresh tokens in the database.
 
 ---
 
@@ -109,16 +174,19 @@ Interactive API documentation (Swagger UI) is available at:
 | **`secretary`** | Read all | Read all | Read-only across all tasks | Read-only across all tasks |
 | **`developer`** | Read own profile | Read projects with assigned tasks | Create for self; read/update/delete own tasks | Read & post on own tasks |
 
+The client mirrors these rules (`client/src/auth/permissions.js`), so actions a user isn't allowed to perform are hidden in the UI.
+
 ---
 
 ## API Endpoints
 
-All endpoints except `POST /auth/login` require a valid `Authorization: Bearer <token>` header.
+All endpoints except `POST /auth/login` and `POST /auth/refresh` require a valid `Authorization: Bearer <token>` header.
 
 ### Auth
 | Method | Endpoint | Description | Access |
 |--------|----------|-------------|--------|
-| `POST` | `/auth/login` | Authenticate with `username` (or `email`) & `password` to receive a JWT | Public |
+| `POST` | `/auth/login` | Authenticate with `username` (or `email`) & `password` to receive an access token and a refresh token | Public |
+| `POST` | `/auth/refresh` | Exchange `{ "refresh_token": "..." }` for a new token pair | Public (valid refresh token) |
 | `GET` | `/auth/me` | Get the currently authenticated user's profile | Authenticated |
 
 ### Users
