@@ -6,9 +6,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from database import get_db
 from models import User
-from schemas import Token, UserOut
+from schemas import RefreshRequest, Token, UserOut
 from enums import Role
-from security import verify_password, create_access_token, decode_token
+from security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    verify_password,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +63,29 @@ def login(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="המשתמש לא פעיל")
 
-    return Token(access_token=create_access_token(user.id))
+    return _issue_tokens(user)
+
+
+def _issue_tokens(user: User) -> Token:
+    return Token(
+        access_token=create_access_token(user),
+        refresh_token=create_refresh_token(user.id),
+    )
+
+
+@router.post("/refresh", response_model=Token)
+def refresh(body: RefreshRequest, db: Session = Depends(get_db)):
+    """מחליף refresh token תקף בזוג טוקנים חדש (rotation)."""
+    user_id = decode_token(body.refresh_token, expected_type="refresh")
+    user = db.get(User, user_id) if user_id is not None else None
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="refresh token לא תקין או שפג תוקפו",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    # טוקן חדש נבנה מהמסד, כך שתפקיד שהשתנה מתעדכן בלקוח
+    return _issue_tokens(user)
 
 
 def get_current_user(
