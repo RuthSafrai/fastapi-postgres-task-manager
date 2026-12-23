@@ -25,6 +25,12 @@ def main() -> None:
 
         name = input("שם מלא: ").strip()
         email = input("אימייל: ").strip()
+        from pydantic import TypeAdapter, EmailStr, ValidationError
+
+        try:
+            email = TypeAdapter(EmailStr).validate_python(email)
+        except ValidationError:
+            raise SystemExit("כתובת אימייל לא תקינה")
         password = getpass("סיסמה: ")
         db.add(
             models.User(

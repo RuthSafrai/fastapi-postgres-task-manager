@@ -151,6 +151,23 @@ Optional client settings (copy `client/.env.example` to `client/.env`):
 To build for production: `npm run build` (output in `client/dist/`).
 
 ---
+## Run with Docker
+
+1. Copy `sample.env` to `.env` and fill in the values.
+2. Start the app:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Create an admin user (in a second terminal):
+
+   ```bash
+   docker compose exec api python create_admin.py
+   ```
+
+4. Open http://localhost:8000/docs
+
 
 ## Authentication Flow
 
