@@ -1,0 +1,14 @@
+
+.venv
+.env
+.git
+.gitignore
+.idea
+**/__pycache__
+**/*.pyc
+**/node_modules
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md
+test_main.http
