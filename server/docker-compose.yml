@@ -1,3 +1,4 @@
+name: fastapi-postgres-task-manager
 services:
   db:
     image: postgres:17
