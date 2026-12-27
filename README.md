@@ -40,41 +40,51 @@ Features **JWT authentication with refresh tokens**, **Role-Based Access Control
 ## Project Structure
 
 ```text
-├── alembic/
-│   ├── versions/          # Database migration scripts
-│   └── env.py             # Alembic environment configuration
-├── client/                # React web client (Vite)
+├── client/                    # React web client (Vite)
 │   ├── src/
-│   │   ├── api/           # Axios client (JWT + auto refresh), endpoints, token storage
-│   │   ├── auth/          # Auth context, route guards, permissions, idle timeout
-│   │   ├── components/    # Layout (nav + logout), idle logout dialog, UI helpers
-│   │   ├── hooks/         # Data fetching & API error handling
-│   │   └── pages/         # Login, Tasks, Task details/form, Projects, Users, 401/403/404
-│   ├── .env.example       # Client environment variables template
-│   └── vite.config.js     # Dev server + /api proxy to FastAPI
-├── auth.py                # Login & refresh endpoints, JWT bearer dependency & role guards
-├── create_admin.py        # CLI script to bootstrap or promote an admin user
-├── create_db.py           # Initial table creation helper
-├── database.py            # SQLAlchemy engine, SessionLocal & get_db dependency
-├── enums.py               # Role, TaskStatus, and TaskPriority enums
-├── main.py                # Application routes (Users, Projects, Tasks, Comments) & CORS
-├── models.py              # SQLAlchemy ORM models
-├── permissions.py         # Ownership and role-based permission helpers
-├── schemas.py             # Pydantic request/response schemas
-├── security.py            # Password hashing, access & refresh token encoding/decoding
-├── requirements.txt       # Python dependencies
-└── sample.env             # Environment variables template
+│   │   ├── api/               # Axios client (JWT + auto refresh), endpoints, token storage
+│   │   ├── auth/              # Auth context, route guards, permissions, idle timeout
+│   │   ├── components/        # Layout (nav + logout), idle logout dialog, UI helpers
+│   │   ├── hooks/             # Data fetching & API error handling
+│   │   └── pages/             # Login, Tasks, Task details/form, Projects, Users, 401/403/404
+│   ├── .env.example           # Client environment variables template
+│   └── vite.config.js         # Dev server + /api proxy to FastAPI
+├── server/                    # FastAPI REST API
+│   ├── alembic/
+│   │   ├── versions/          # Database migration scripts
+│   │   └── env.py             # Alembic environment configuration
+│   ├── alembic.ini            # Alembic settings
+│   ├── auth.py                # Login & refresh endpoints, JWT bearer dependency & role guards
+│   ├── create_admin.py        # CLI script to bootstrap or promote an admin user
+│   ├── create_db.py           # Initial table creation helper
+│   ├── database.py            # SQLAlchemy engine, SessionLocal & get_db dependency
+│   ├── enums.py               # Role, TaskStatus, and TaskPriority enums
+│   ├── main.py                # Application routes (Users, Projects, Tasks, Comments) & CORS
+│   ├── models.py              # SQLAlchemy ORM models
+│   ├── permissions.py         # Ownership and role-based permission helpers
+│   ├── schemas.py             # Pydantic request/response schemas
+│   ├── security.py            # Password hashing, access & refresh token encoding/decoding
+│   ├── Dockerfile             # API image
+│   ├── docker-compose.yml     # API + PostgreSQL services
+│   ├── requirements.txt       # Python dependencies
+│   ├── sample.env             # Environment variables template
+│   └── test_main.http         # Sample HTTP requests
+└── README.md
 ```
 
 ---
 
 ## Setup & Installation
 
+Run the commands in steps 1–5 in the same terminal. After step 1, they all run from the `server/` directory.
+
 ### 1. Clone & Install Dependencies
 
 ```bash
 git clone https://github.com/RuthSafrai/fastapi-postgres-task-manager.git
-cd fastapi-postgres-task-manager
+cd fastapi-postgres-task-manager/server
+python -m venv .venv
+source .venv/bin/activate    # Windows PowerShell: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
@@ -131,7 +141,7 @@ Interactive API documentation (Swagger UI) is available at:
 
 ### 6. Run the Client
 
-Requires **Node.js 20.19+ or 22.12+**.
+Requires **Node.js 20.19+ or 22.12+**. In a second terminal, from the repository root:
 
 ```bash
 cd client
@@ -151,7 +161,10 @@ Optional client settings (copy `client/.env.example` to `client/.env`):
 To build for production: `npm run build` (output in `client/dist/`).
 
 ---
+
 ## Run with Docker
+
+Docker runs the API and PostgreSQL. Run these commands from the `server/` directory. The client runs separately (see step 6 above).
 
 1. Copy `sample.env` to `.env` and fill in the values.
 2. Start the app:
@@ -168,6 +181,7 @@ To build for production: `npm run build` (output in `client/dist/`).
 
 4. Open http://localhost:8000/docs
 
+---
 
 ## Authentication Flow
 
